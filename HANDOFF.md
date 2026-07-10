@@ -1,0 +1,134 @@
+# HANDOFF — hadr bootstrap
+
+> Written 2026-07-10 by a Claude session in the recrutauto devcontainer, for
+> continuation in a fresh VSCode window on this repo. Read top to bottom; this
+> is the full context. Delete this file once the README/SPEC carry the content.
+
+## What hadr is
+
+**One tool, one job: no significant change merges without its decision record.**
+
+Philosophical role: hadr **ingests, organises and stores knowledge** — and that
+knowledge must be **queryable FAST by both models and humans** (not SQL-fast;
+`cat`-and-grep-fast, load-into-LLM-context-fast).
+
+Origin: with agents writing most code, **decisions become the scarce artifact
+and code the cheap one**. Git versions code; nothing versions the *why*.
+hadr is the missing version control for decisions.
+
+## Decisions already made (become `decisions/0001..0004` when scaffolding)
+
+1. **Records are versioned markdown** — MADR-style ADRs with YAML frontmatter,
+   in `decisions/` per repo. Immutable: superseded, never edited.
+2. **Go over Rust.** Criterion was user benefit: both give a single static
+   binary; users benefit most from a tool that ships and stays maintained, and
+   the author is learning from zero — Go = days to productivity, trivial
+   cross-compile. (beads, the closest tool in spirit, is also Go.)
+3. **Gate at the PR, link at the commit.** The *enforcement* is PR-grained
+   (GitHub required check — hooks are `--no-verify`-able, CI is not), with the
+   same binary also running as an advisory pre-push hook. The *link* is a git
+   trailer `Decision: 0042` on implementing commits — commits point at
+   decisions, NEVER the reverse (keeps records immutable; makes
+   `git log --grep "Decision: 0042"` return the full implementation history,
+   and `git blame` → commit → trailer → the why).
+4. **One YAML rules everything** (`hadr.yaml` at repo root): trigger paths /
+   diff size / labels, exemptions, records dir, trailer name. A **logged escape
+   hatch** (`Decision: none — <reason>`) is mandatory design — gates without a
+   legitimate exit get bypassed illegitimately and die; the escape-hatch log
+   doubles as trigger-calibration data.
+5. **KISS**: flat `package main`, stdlib only + `gopkg.in/yaml.v3`. No cobra,
+   no framework. Public repo (nothing sensitive ever lives here). MIT license.
+
+## CLI surface (design, not yet built)
+
+```
+hadr init                 scaffold hadr.yaml + decisions/ + record 0001
+hadr new <title>          create next-numbered record from template
+hadr check <git-range>    the gate: fail if diff is decision-shaped but unrecorded
+hadr index                regenerate decisions/index.md (post-merge, never blocking)
+hadr query <terms...>     ranked full-text search over records
+hadr version
+```
+
+`check` semantics: `git diff --name-only <range>` → drop exempt paths → if any
+file matches `triggers.paths` OR diff exceeds `triggers.size`, the diff is
+decision-shaped → pass only if the diff adds/updates a file under `decisions/`,
+OR any commit in range carries a `Decision:` trailer (including the
+`Decision: none — reason` escape hatch).
+
+## hadr.yaml sketch
+
+```yaml
+version: 1
+records: decisions/
+trailer: Decision
+triggers:
+  paths: ["src/domain/**", "infra/**", "**/values*.yaml"]
+  size: { files: 15, lines: 500 }
+exempt:
+  paths: ["docs/**", "**/*.md"]
+```
+
+## Record format sketch (goes in SPEC.md)
+
+```markdown
+---
+type: decision
+title: <title>
+status: proposed   # proposed | accepted | superseded
+date: 2026-07-10
+supersedes: null   # or a record id
+tags: []
+---
+## Context
+## Decision
+## Options considered
+## Consequences
+```
+
+## Prior art (verified alive 2026-07-10) — steal, don't depend
+
+- **MADR** (adr/madr) — the record format. Adopt the shape.
+- **beads** (steveyegge/beads, Go) — agent-first git-backed work graph; closest
+  in spirit; study its CLI ergonomics.
+- **github/spec-kit** — versions *intent before code*; complementary
+  (hadr versions *choices after deliberation*).
+- **OKF** (GoogleCloudPlatform/knowledge-catalog `okf/SPEC.md`) — steal the
+  frontmatter contract + regenerated `index.md` progressive-disclosure idea.
+- log4brains is stale (2024); adr-tools is finished-but-stale. No tool does the
+  gate — that's hadr's gap to fill.
+
+## Planned layout (~400 LOC total, flat for learnability)
+
+```
+main.go        subcommand dispatch (stdlib, no cobra)
+config.go      hadr.yaml load + defaults
+record.go      nextID, slugify, cmdNew, cmdInit, frontmatter parsing
+check.go       cmdCheck (git diff + KISS glob matcher: "dir/**" prefix, "**/x" basename)
+index.go       cmdIndex
+query.go       cmdQuery (naive term-count ranking, title-weighted, top 10 + snippet)
+hadr_test.go   tests for nextID / slugify / glob matcher
+```
+
+## State as of this handoff
+
+- ✅ Repo created: https://github.com/dltsmith-org/hadr (public, empty except this file)
+- ✅ Design validated in conversation; flow diagram committed to the recrutauto
+  knowledge base: `.knowledge/resources/architecture/18-knowledge-gate-flow.drawio`
+- ⬜ No code yet — scaffold is the next step
+- ⚠️ Environment: Go was installed at `~/.local/go` (go1.26.5, linux/arm64) in
+  the *recrutauto* devcontainer — a fresh window/container needs it again:
+  `curl -sL https://go.dev/dl/go1.26.5.linux-arm64.tar.gz | tar -C ~/.local -xz`
+  then `export PATH=$HOME/.local/go/bin:$PATH`
+- ⚠️ `gh` is authenticated as `dltsmith` with push rights on `dltsmith-org`
+
+## Next steps, in order
+
+1. Scaffold the layout above; implement all six subcommands minimally but honestly.
+2. Dogfood: `hadr init` on hadr itself; write records 0001–0004 from the
+   decisions listed above.
+3. README (philosophy + usage + a "learning map" of which file teaches what)
+   + SPEC.md (record format + trailer convention) + MIT LICENSE + go CI workflow.
+4. Dry-run calibration: replay `hadr check` over the last ~30 merged PRs of the
+   infra repo to validate the trigger rules before proposing hadr as an org
+   standard (feeds the paved-road chantier).
