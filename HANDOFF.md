@@ -133,9 +133,10 @@ hadr_test.go   tests for nextID / slugify / glob matcher
 
 1. ~~Scaffold the layout above~~ ✅ done 2026-07-12
 2. ~~Dogfood: `hadr init` on hadr itself; write records~~ ✅ done (0001–0005)
-3. README (philosophy + usage + a "learning map" of which file teaches what)
-   + SPEC.md (record format + trailer convention) + MIT LICENSE + go CI
+3. ~~README (philosophy + usage + learning map) + MIT LICENSE~~ ✅ done
+   2026-07-12. Remaining: SPEC.md (record format + trailer convention) + go CI
    workflow (vet + test + a `hadr check` job gating hadr with hadr).
+   Workflow rule from Hany: never commit on main — branch, PR, he merges.
 4. Dry-run calibration: replay `hadr check` over the last ~30 merged PRs of the
    infra repo to validate the trigger rules before proposing hadr as an org
    standard (feeds the paved-road chantier).
