@@ -115,7 +115,11 @@ hadr_test.go   tests for nextID / slugify / glob matcher
 - ✅ Repo created: https://github.com/dltsmith-org/hadr (public, empty except this file)
 - ✅ Design validated in conversation; flow diagram committed to the recrutauto
   knowledge base: `.knowledge/resources/architecture/18-knowledge-gate-flow.drawio`
-- ⬜ No code yet — scaffold is the next step
+- ✅ **Scaffold built (2026-07-12)**: all six subcommands implemented per the
+  planned layout; `go vet` + `go test` clean. Dogfooded: `hadr init` run on
+  this repo, records 0001–0005 written (the 4 decisions above + KISS as 0005),
+  index generated, gate verified end-to-end (fail / escape hatch / bad
+  trailer / record link / exempt paths all behave as designed).
 - ✅ `.devcontainer/` committed — Go via devcontainer feature (no manual install),
   Claude persistence/continuity pattern ported from the RecrutAuto workspace
   (host-mounted `~/.claude`, repo mounted at host path, dedicated
@@ -127,11 +131,26 @@ hadr_test.go   tests for nextID / slugify / glob matcher
 
 ## Next steps, in order
 
-1. Scaffold the layout above; implement all six subcommands minimally but honestly.
-2. Dogfood: `hadr init` on hadr itself; write records 0001–0004 from the
-   decisions listed above.
-3. README (philosophy + usage + a "learning map" of which file teaches what)
-   + SPEC.md (record format + trailer convention) + MIT LICENSE + go CI workflow.
+1. ~~Scaffold the layout above~~ ✅ done 2026-07-12
+2. ~~Dogfood: `hadr init` on hadr itself; write records~~ ✅ done (0001–0005)
+3. ~~README (philosophy + usage + learning map) + MIT LICENSE~~ ✅ done
+   2026-07-12. Remaining: SPEC.md (record format + trailer convention) + go CI
+   workflow (vet + test + a `hadr check` job gating hadr with hadr).
+   Workflow rule from Hany: never commit on main — branch, PR, he merges.
 4. Dry-run calibration: replay `hadr check` over the last ~30 merged PRs of the
    infra repo to validate the trigger rules before proposing hadr as an org
    standard (feeds the paved-road chantier).
+
+Implementation notes for step 3+: trailer values accept one record id per
+`Decision:` line (or `none — reason`); malformed trailers fail the gate by
+design (0004). The glob matcher supports `dir/**`, `**/name`, and plain
+`path.Match` — no middle `**`; document that in SPEC.md.
+
+Update 2026-07-12 (after two adversarial agent reviews): gate redesigned and
+code restructured — `hadr check [base]` (merge-base semantics), pass requires
+an *added, filled* record (squash-proof carrier; trailers demoted to links),
+record deletion/rename always fails, strict YAML, functional-core/imperative-
+shell split (gate.go pure / git.go only exec point), integration harness
+replaying every review finding. See records 0006–0007 and ARCHITECTURE.md.
+Next big items: SPEC.md, CI workflow, then the agent interface (hadr show,
+--json, index.json, status/tag filters) and trigger calibration.

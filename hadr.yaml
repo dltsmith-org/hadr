@@ -1,0 +1,18 @@
+version: 1
+
+# Where decision records live, and the git trailer that links implementing
+# commits to them (e.g. "Decision: 0042" in a commit message).
+records: decisions/
+trailer: Decision
+
+# A change is decision-shaped — and must carry a record or a trailer to pass
+# 'hadr check' — when any changed file matches triggers.paths, or the diff
+# exceeds triggers.size. Zero disables a size limit.
+triggers:
+  paths: ["hadr.yaml", ".github/workflows/**"]
+  size: { files: 8, lines: 400 }
+
+# Changes only touching these paths never trigger the gate. (The records
+# directory itself always satisfies the gate, even if exempted here.)
+exempt:
+  paths: ["**/*.md", ".devcontainer/**"]
