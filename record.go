@@ -34,7 +34,9 @@ func parseRecord(path string) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	text, ok := strings.CutPrefix(string(raw), "---\n")
+	// Tolerate CRLF: records edited on Windows must still parse.
+	normalized := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	text, ok := strings.CutPrefix(normalized, "---\n")
 	if !ok {
 		return Record{}, fmt.Errorf("%s: missing frontmatter (file must start with ---)", path)
 	}
@@ -104,7 +106,12 @@ func nextID(dir string) int {
 	return max + 1
 }
 
-// slugify turns a title into a filename-safe ASCII slug.
+// maxSlugLen keeps filenames well under filesystem limits even for
+// paragraph-length titles.
+const maxSlugLen = 60
+
+// slugify turns a title into a filename-safe ASCII slug. Titles with no
+// ASCII letters at all (e.g. fully non-Latin) fall back to "untitled".
 func slugify(title string) string {
 	var b strings.Builder
 	pending := false // a hyphen is owed before the next character
@@ -120,7 +127,14 @@ func slugify(title string) string {
 		}
 		b.WriteRune(r)
 	}
-	return b.String()
+	s := b.String()
+	if len(s) > maxSlugLen {
+		s = strings.TrimRight(s[:maxSlugLen], "-")
+	}
+	if s == "" {
+		s = "untitled"
+	}
+	return s
 }
 
 // yamlString double-quotes a value so titles with :, #, quotes etc. stay
@@ -181,26 +195,6 @@ func cmdNew(title string) error {
 	fmt.Println(path)
 	return nil
 }
-
-const defaultConfig = `version: 1
-
-# Where decision records live, and the git trailer that links implementing
-# commits to them (e.g. "Decision: 0042" in a commit message).
-records: decisions/
-trailer: Decision
-
-# A change is decision-shaped — and must carry a record or a trailer to pass
-# 'hadr check' — when any changed file matches triggers.paths, or the diff
-# exceeds triggers.size. Zero disables a size limit.
-triggers:
-  paths: []          # e.g. ["src/domain/**", "infra/**", "**/values*.yaml"]
-  size: { files: 15, lines: 500 }
-
-# Changes only touching these paths never trigger the gate. (The records
-# directory itself always satisfies the gate, even if exempted here.)
-exempt:
-  paths: ["**/*.md"]
-`
 
 const firstRecordBody = `## Context
 

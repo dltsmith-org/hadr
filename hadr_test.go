@@ -3,6 +3,8 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -12,7 +14,9 @@ func TestSlugify(t *testing.T) {
 		{"Go over Rust", "go-over-rust"},
 		{"  --Weird__ Title!!  ", "weird-title"},
 		{"UPPER case 123", "upper-case-123"},
-		{"", ""},
+		{"", "untitled"},
+		{"日本語のタイトル", "untitled"},
+		{strings.Repeat("very long title ", 10), "very-long-title-very-long-title-very-long-title-very-long-ti"},
 	}
 	for _, c := range cases {
 		if got := slugify(c.in); got != c.want {
@@ -74,10 +78,16 @@ func TestParseTrailerValue(t *testing.T) {
 		{" 42 ", "0042", false, false},
 		{"none — refactor only, no new choice", "", true, false},
 		{"none - rename sweep", "", true, false},
+		{"none: dep bump", "", true, false},
 		{"none", "", false, true},
 		{"none —  ", "", false, true},
 		{"banana", "", false, true},
 		{"", "", false, true},
+		// values merely starting with "none" are NOT the escape hatch
+		{"nonexistent", "", false, true},
+		{"nonesuch excuse", "", false, true},
+		{"none42", "", false, true},
+		{"nonetheless fine", "", false, true},
 	}
 	for _, c := range cases {
 		id, escaped, err := parseTrailerValue(c.in)
@@ -85,6 +95,49 @@ func TestParseTrailerValue(t *testing.T) {
 			t.Errorf("parseTrailerValue(%q) = (%q, %v, %v), want (%q, %v, err=%v)",
 				c.in, id, escaped, err, c.id, c.escaped, c.wantErr)
 		}
+	}
+}
+
+func TestParseNameStatusZ(t *testing.T) {
+	// git diff --name-status -z: status and paths are NUL-separated; renames
+	// and copies carry two paths (old, then new).
+	raw := "A\x00infra/vpc.tf\x00M\x00main.go\x00R100\x00old/name.md\x00new/name.md\x00D\x00gone.txt\x00"
+	want := []FileChange{
+		{Status: 'A', Path: "infra/vpc.tf"},
+		{Status: 'M', Path: "main.go"},
+		{Status: 'R', OldPath: "old/name.md", Path: "new/name.md"},
+		{Status: 'D', Path: "gone.txt"},
+	}
+	if got := parseNameStatusZ(raw); !reflect.DeepEqual(got, want) {
+		t.Errorf("parseNameStatusZ = %+v, want %+v", got, want)
+	}
+	if got := parseNameStatusZ(""); got != nil {
+		t.Errorf("parseNameStatusZ(empty) = %+v, want nil", got)
+	}
+}
+
+func TestParseNumstatZ(t *testing.T) {
+	// Normal entry, a rename (empty path + two NUL fields), and a binary
+	// file ("-" counts zero).
+	raw := "10\t2\tmain.go\x005\t5\t\x00old.txt\x00moved.txt\x00-\t-\tlogo.png\x00"
+	want := map[string]int{"main.go": 12, "moved.txt": 10, "logo.png": 0}
+	if got := parseNumstatZ(raw); !reflect.DeepEqual(got, want) {
+		t.Errorf("parseNumstatZ = %v, want %v", got, want)
+	}
+}
+
+func TestMissingSections(t *testing.T) {
+	filled := "## Context\n\nWhy.\n\n## Decision\n\nWhat.\n\n## Consequences\n"
+	if m := missingSections(filled); len(m) != 0 {
+		t.Errorf("missingSections(filled) = %v, want none", m)
+	}
+	blank := "## Context\n\n## Decision\n\n## Options considered\n\n## Consequences\n"
+	if m := missingSections(blank); len(m) != 2 {
+		t.Errorf("missingSections(blank template) = %v, want [Context Decision]", m)
+	}
+	half := "## Context\n\nSome context here.\n\n## Decision\n\n## Consequences\n"
+	if m := missingSections(half); len(m) != 1 || m[0] != "Decision" {
+		t.Errorf("missingSections(half) = %v, want [Decision]", m)
 	}
 }
 

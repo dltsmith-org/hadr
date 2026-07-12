@@ -13,14 +13,15 @@ import (
 	"strings"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 const usage = `hadr — version control for decisions
 
 usage:
   hadr init                 scaffold hadr.yaml + decisions/ + record 0001
   hadr new <title>          create the next-numbered decision record
-  hadr check <git-range>    fail if the range is decision-shaped but unrecorded
+  hadr check [base]         the gate: judge HEAD against a base branch
+                            (default: origin's default branch)
   hadr index                regenerate the records index
   hadr query <terms...>     ranked full-text search over records
   hadr version
@@ -44,11 +45,14 @@ func main() {
 		}
 		err = cmdNew(strings.Join(args, " "))
 	case "check":
-		if len(args) != 1 {
-			err = fmt.Errorf("usage: hadr check <git-range>   (e.g. origin/main..HEAD)")
-			break
+		switch len(args) {
+		case 0:
+			err = cmdCheck("")
+		case 1:
+			err = cmdCheck(args[0])
+		default:
+			err = fmt.Errorf("usage: hadr check [base]   (e.g. hadr check origin/main)")
 		}
-		err = cmdCheck(args[0])
 	case "index":
 		err = cmdIndex()
 	case "query":

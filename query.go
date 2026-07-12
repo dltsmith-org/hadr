@@ -66,8 +66,8 @@ func snippet(body string, terms []string) string {
 		for _, t := range terms {
 			if strings.Contains(lower, t) {
 				s := strings.TrimSpace(strings.TrimLeft(line, "#- *"))
-				if len(s) > 100 {
-					s = s[:100] + "…"
+				if r := []rune(s); len(r) > 100 {
+					s = string(r[:100]) + "…" // rune-wise: never split UTF-8 mid-character
 				}
 				return s
 			}

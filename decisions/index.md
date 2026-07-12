@@ -9,3 +9,5 @@
 | [0003](0003-gate-at-the-pr-link-at-the-commit.md) | 2026-07-10 | accepted | Gate at the PR, link at the commit | enforcement, git |
 | [0004](0004-one-hadr-yaml-rules-everything-with-a-logged-escape-hatch.md) | 2026-07-10 | accepted | One hadr.yaml rules everything, with a logged escape hatch | config, enforcement |
 | [0005](0005-kiss-flat-package-main-stdlib-plus-yaml-only.md) | 2026-07-10 | accepted | KISS: flat package main, stdlib plus yaml only | architecture, dependencies |
+| [0006](0006-records-over-trailers-check-takes-a-base-ref.md) | 2026-07-12 | accepted | Records over trailers; check takes a base ref | enforcement, git, architecture |
+| [0007](0007-filesystem-as-the-database.md) | 2026-07-12 | accepted | Filesystem as the database | architecture, storage, agents |

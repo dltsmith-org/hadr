@@ -145,3 +145,12 @@ Implementation notes for step 3+: trailer values accept one record id per
 `Decision:` line (or `none — reason`); malformed trailers fail the gate by
 design (0004). The glob matcher supports `dir/**`, `**/name`, and plain
 `path.Match` — no middle `**`; document that in SPEC.md.
+
+Update 2026-07-12 (after two adversarial agent reviews): gate redesigned and
+code restructured — `hadr check [base]` (merge-base semantics), pass requires
+an *added, filled* record (squash-proof carrier; trailers demoted to links),
+record deletion/rename always fails, strict YAML, functional-core/imperative-
+shell split (gate.go pure / git.go only exec point), integration harness
+replaying every review finding. See records 0006–0007 and ARCHITECTURE.md.
+Next big items: SPEC.md, CI workflow, then the agent interface (hadr show,
+--json, index.json, status/tag filters) and trigger calibration.
