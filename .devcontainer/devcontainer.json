@@ -1,0 +1,47 @@
+// hadr devcontainer — single container (no compose; hadr is just a Go CLI).
+// Claude persistence/continuity pattern borrowed from the RecrutAuto workspace:
+//   1. ~/.claude (chats, memory, settings) = bind mount from the host → survives rebuilds.
+//   2. Repo mounted AT ITS HOST PATH + workspaceFolder = same → Claude indexes
+//      transcripts/memory by absolute path, so host and container share ONE history
+//      (continuity, not just persistence).
+//   3. ~/.claude.json (auth + global MCP) = a DEDICATED per-project host copy,
+//      seeded once from the host's real file. Never share it live: concurrent
+//      writers (host, or another devcontainer) corrupt the JSON with torn writes.
+{
+  "name": "hadr",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+
+  "features": {
+    // Go baked into the image → survives rebuilds (no manual tarball install).
+    "ghcr.io/devcontainers/features/go:1": { "version": "latest" },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+
+  // Pillar 2: mount the repo at the host's absolute path and work from there.
+  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind,consistency=cached",
+  "workspaceFolder": "${localWorkspaceFolder}",
+
+  // Pillar 3: seed the per-project Claude config copy on the HOST before build.
+  // Suffix "-hadr" keeps it distinct from other devcontainers' copies (e.g. the
+  // RecrutAuto one) — two containers sharing one file = same torn-write hazard.
+  "initializeCommand": "bash -c '[ -s \"$HOME/.claude.devcontainer-hadr.json\" ] || cp \"$HOME/.claude.json\" \"$HOME/.claude.devcontainer-hadr.json\" 2>/dev/null || echo {} > \"$HOME/.claude.devcontainer-hadr.json\"'",
+
+  "mounts": [
+    // Pillar 1: all durable Claude state lives on the host.
+    "source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind",
+    // Pillar 3: dedicated auth/config copy, mounted where Claude expects it.
+    "source=${localEnv:HOME}/.claude.devcontainer-hadr.json,target=/home/vscode/.claude.json,type=bind",
+    // Host SSH keys read-only → git push works without ssh-agent forwarding
+    // (which drops silently mid-session). RO = container can never mutate keys.
+    "source=${localEnv:HOME}/.ssh,target=/home/vscode/.ssh,type=bind,readonly"
+  ],
+
+  "postCreateCommand": "bash .devcontainer/postCreate.sh",
+  "remoteUser": "vscode",
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["anthropic.claude-code", "golang.go"]
+    }
+  }
+}

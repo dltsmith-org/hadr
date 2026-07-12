@@ -116,10 +116,13 @@ hadr_test.go   tests for nextID / slugify / glob matcher
 - ✅ Design validated in conversation; flow diagram committed to the recrutauto
   knowledge base: `.knowledge/resources/architecture/18-knowledge-gate-flow.drawio`
 - ⬜ No code yet — scaffold is the next step
-- ⚠️ Environment: Go was installed at `~/.local/go` (go1.26.5, linux/arm64) in
-  the *recrutauto* devcontainer — a fresh window/container needs it again:
-  `curl -sL https://go.dev/dl/go1.26.5.linux-arm64.tar.gz | tar -C ~/.local -xz`
-  then `export PATH=$HOME/.local/go/bin:$PATH`
+- ✅ `.devcontainer/` committed — Go via devcontainer feature (no manual install),
+  Claude persistence/continuity pattern ported from the RecrutAuto workspace
+  (host-mounted `~/.claude`, repo mounted at host path, dedicated
+  `~/.claude.devcontainer-hadr.json` auth copy).
+  **Clone the repo ON THE HOST Mac (e.g. `/Users/hanyakoury/projects/hadr`) and
+  open THAT in VSCode** — chat/memory continuity is keyed by the absolute path,
+  so a container-internal clone would get a separate, ephemeral history.
 - ⚠️ `gh` is authenticated as `dltsmith` with push rights on `dltsmith-org`
 
 ## Next steps, in order
